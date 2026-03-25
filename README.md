@@ -1,71 +1,81 @@
 # Simple Agent
 
-This project supports two model providers:
+CLI chat agent that uses Firecrawl tools through MCP.
 
-- `ollama` (default, local/free)
-- `openai` (cloud/paid)
+It connects to `firecrawl-mcp` over stdio (`npx firecrawl-mcp`), loads available tools into LangChain, and runs an interactive chat loop with either Ollama (default) or OpenAI.
 
-## Free local mode (recommended)
+## Requirements
 
-1. Install Ollama from https://ollama.com/download
-2. Pull a local model:
+- Python `>=3.11,<3.14`
+- `uv` installed
+- Node.js (for `npx firecrawl-mcp`)
+- Firecrawl API key
+- Ollama running locally (recommended) or OpenAI API key
+
+## Quick Start
+
+1. Install dependencies:
 
 ```powershell
-ollama pull qwen2.5:1.5b
+uv sync
 ```
 
-3. Create `.env` from the example file:
+2. Create env file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-4. Verify environment variables in `.env`:
+3. Set required values in `.env`:
 
-```env
-LLM_PROVIDER=ollama
-OLLAMA_MODEL=qwen2.5:1.5b
-OLLAMA_BASE_URL=http://localhost:11434
-FIRECRAWL_API_KEY=your_firecrawl_key
+- `FIRECRAWL_API_KEY` (required)
+- `LLM_PROVIDER=ollama` (default) or `openai`
+- If using Ollama: `OLLAMA_MODEL`, `OLLAMA_BASE_URL`
+- If using OpenAI: `OPENAI_MODEL`, `OPENAI_API_KEY`
+
+4. If using Ollama, start server and pull model:
+
+```powershell
+ollama serve
+ollama pull qwen2.5:1.5b
 ```
 
 5. Run:
 
 ```powershell
-uv sync
-uv run main.py
+uv run .\main.py
 ```
 
-## OpenAI mode (optional)
+Type your prompt at `You:`. Use `exit` or `quit` to stop.
 
-```env
-LLM_PROVIDER=openai
-OPENAI_MODEL=gpt-4.1
-OPENAI_API_KEY=your_openai_key
-FIRECRAWL_API_KEY=your_firecrawl_key
-```
+## Model Provider Modes
+
+- `ollama` (default): local/free inference
+- `openai`: cloud/paid fallback
+
+## How It Works
+
+1. Start MCP stdio client and launch `firecrawl-mcp`
+2. Initialize MCP session and load Firecrawl tools
+3. Create LangChain agent with selected model
+4. Run interactive chat loop with tool calling
+
+## Project Files
+
+- `main.py` — environment setup, model selection, MCP wiring, REPL loop
+- `.env.example` — required and optional configuration
+- `pyproject.toml` — dependency and Python version constraints
 
 ## Troubleshooting
 
-If you see an error that Ollama is not reachable:
+- **`Ollama server is not reachable...`**
+	- Start Ollama (`ollama serve`) and verify `OLLAMA_BASE_URL`.
 
-1. Start the Ollama app (or run the server manually):
+- **`FIRECRAWL_API_KEY is required...`**
+	- Add a valid key to `.env`.
 
-```powershell
-ollama serve
-```
+- **`npx` / `firecrawl-mcp` launch issues**
+	- Ensure Node.js is installed and `npx` is available in PATH.
 
-2. Verify the configured base URL is reachable:
-
-```powershell
-curl http://localhost:11434/api/tags
-```
-
-3. Ensure your `.env` matches your local endpoint:
-
-```env
-LLM_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-```
-
-If you prefer cloud fallback, set `LLM_PROVIDER=openai`.
+- **Import warnings in VS Code**
+	- Select this project interpreter: `simple-agent/.venv`.
